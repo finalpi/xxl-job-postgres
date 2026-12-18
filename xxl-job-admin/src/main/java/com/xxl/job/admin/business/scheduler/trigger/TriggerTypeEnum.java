@@ -9,19 +9,24 @@ import com.xxl.job.admin.framework.util.I18nUtil;
  */
 public enum TriggerTypeEnum {
 
-    MANUAL(I18nUtil.getString("jobconf_trigger_type_manual")),
-    CRON(I18nUtil.getString("jobconf_trigger_type_cron")),
-    RETRY(I18nUtil.getString("jobconf_trigger_type_retry")),
-    PARENT(I18nUtil.getString("jobconf_trigger_type_parent")),
-    API(I18nUtil.getString("jobconf_trigger_type_api")),
-    MISFIRE(I18nUtil.getString("jobconf_trigger_type_misfire"));
+    MANUAL("jobconf_trigger_type_manual"),
+    CRON("jobconf_trigger_type_cron"),
+    RETRY("jobconf_trigger_type_retry"),
+    PARENT("jobconf_trigger_type_parent"),
+    API("jobconf_trigger_type_api"),
+    MISFIRE("jobconf_trigger_type_misfire");
 
-    private TriggerTypeEnum(String title){
-        this.title = title;
+    private TriggerTypeEnum(String titleKey){
+        this.titleKey = titleKey;
     }
-    private String title;
+    private final String titleKey;
+
+    /**
+     * 按需解析国际化标题，避免枚举在 I18nUtil 初始化前加载导致标题永久固化为 null
+     */
     public String getTitle() {
-        return title;
+        String title = I18nUtil.getString(titleKey);
+        return title != null ? title : name();
     }
 
 }

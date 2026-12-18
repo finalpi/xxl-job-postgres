@@ -10,33 +10,37 @@ import com.xxl.job.admin.framework.util.I18nUtil;
  */
 public enum ScheduleTypeEnum {
 
-    NONE(I18nUtil.getString("schedule_type_none"), new NoneScheduleType()),
+    NONE("schedule_type_none", new NoneScheduleType()),
 
     /**
      * schedule by cron
      */
-    CRON(I18nUtil.getString("schedule_type_cron"), new CronScheduleType()),
+    CRON("schedule_type_cron", new CronScheduleType()),
 
     /**
      * schedule by fixed rate (in seconds)
      */
-    FIX_RATE(I18nUtil.getString("schedule_type_fix_rate"), new FixRateScheduleType()),
+    FIX_RATE("schedule_type_fix_rate", new FixRateScheduleType()),
 
     /**
      * schedule by fix delay (in seconds)， after the last time
      */
-    /*FIX_DELAY(I18nUtil.getString("schedule_type_fix_delay"))*/;
+    /*FIX_DELAY("schedule_type_fix_delay")*/;
 
-    private final String title;
-    private final ScheduleType scheduleType;;
+    private final String titleKey;
+    private final ScheduleType scheduleType;
 
-    ScheduleTypeEnum(String title, ScheduleType scheduleType) {
-        this.title = title;
+    ScheduleTypeEnum(String titleKey, ScheduleType scheduleType) {
+        this.titleKey = titleKey;
         this.scheduleType = scheduleType;
     }
 
+    /**
+     * 按需解析国际化标题，避免枚举在 I18nUtil 初始化前加载导致标题永久固化为 null
+     */
     public String getTitle() {
-        return title;
+        String title = I18nUtil.getString(titleKey);
+        return title != null ? title : name();
     }
 
     public ScheduleType getScheduleType() {

@@ -12,23 +12,27 @@ public enum MisfireStrategyEnum {
     /**
      * do nothing
      */
-    DO_NOTHING(I18nUtil.getString("misfire_strategy_do_nothing"), new MisfireDoNothing()),
+    DO_NOTHING("misfire_strategy_do_nothing", new MisfireDoNothing()),
 
     /**
      * fire once now
      */
-    FIRE_ONCE_NOW(I18nUtil.getString("misfire_strategy_fire_once_now"), new MisfireFireOnceNow());
+    FIRE_ONCE_NOW("misfire_strategy_fire_once_now", new MisfireFireOnceNow());
 
-    private final String title;
+    private final String titleKey;
     private final MisfireHandler misfireHandler;
 
-    MisfireStrategyEnum(String title, MisfireHandler misfireHandler) {
-        this.title = title;
+    MisfireStrategyEnum(String titleKey, MisfireHandler misfireHandler) {
+        this.titleKey = titleKey;
         this.misfireHandler = misfireHandler;
     }
 
+    /**
+     * 按需解析国际化标题，避免枚举在 I18nUtil 初始化前加载导致标题永久固化为 null
+     */
     public String getTitle() {
-        return title;
+        String title = I18nUtil.getString(titleKey);
+        return title != null ? title : name();
     }
 
     public MisfireHandler getMisfireHandler() {

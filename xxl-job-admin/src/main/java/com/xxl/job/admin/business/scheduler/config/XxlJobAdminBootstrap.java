@@ -28,7 +28,8 @@ import java.util.Arrays;
  */
 
 @Component
-@DependsOn("logPartitionManager")
+// 确保日志分区初始化和国际化工具就绪后再启动后台调度线程，避免启动阶段读取 i18n 返回 null
+@DependsOn({"logPartitionManager", "i18nUtil"})
 public class XxlJobAdminBootstrap implements InitializingBean, DisposableBean {
     private static final Logger logger = LoggerFactory.getLogger(XxlJobAdminBootstrap.class);
 

@@ -45,8 +45,12 @@ public class I18nUtil implements InitializingBean {
     public void afterPropertiesSet() throws Exception {
         // init freemarker shared variable
         configuration.setSharedVariable("I18nUtil", FtlTool.generateStaticModel(I18nUtil.class.getName()));
-        // init single
-        single = this;
+        // 刷新单例并预加载国际化配置，避免多线程启动竞态或测试上下文复用残留旧配置
+        synchronized (I18nUtil.class) {
+            single = this;
+            prop = null;
+            loadI18nProp();
+        }
 
         // init i18n-enum
         initI18nEnum();
@@ -62,25 +66,36 @@ public class I18nUtil implements InitializingBean {
         return i18n;
     }
 
-    private static I18nUtil single = null;
+    private static volatile I18nUtil single = null;
     private static I18nUtil getSingle() {
         return single;
     }
 
     // ---------------------- tool ----------------------
 
-    private static Properties prop = null;
+    private static volatile Properties prop = null;
     public static Properties loadI18nProp(){
-        if (prop != null) {
+        Properties current = prop;
+        if (current != null) {
+            return current;
+        }
+        synchronized (I18nUtil.class) {
+            if (prop != null) {
+                return prop;
+            }
+            I18nUtil instance = getSingle();
+            if (instance == null) {
+                return new Properties();
+            }
+            // build i18n filepath
+            String i18n = instance.getI18n();
+            String i18nFile = MessageFormat.format("i18n/message_{0}.properties", i18n);
+
+            // load prop
+            Properties loaded = PropTool.loadProp(i18nFile);
+            prop = loaded != null ? loaded : new Properties();
             return prop;
         }
-        // build i18n filepath
-        String i18n = getSingle().getI18n();
-        String i18nFile = MessageFormat.format("i18n/message_{0}.properties", i18n);
-
-        // load prop
-        prop = PropTool.loadProp(i18nFile);
-        return prop;
     }
 
     /**
@@ -90,7 +105,7 @@ public class I18nUtil implements InitializingBean {
      * @return
      */
     public static String getString(String key) {
-        if (single==null) {
+        if (getSingle() == null) {
             logger.debug(">>>>>>>>>>> xxl-job i18n fail, i18n not init.");
             return null;
         }
@@ -106,7 +121,7 @@ public class I18nUtil implements InitializingBean {
      * @return
      */
     public static String getMultString(String... keys) {
-        if (single==null) {
+        if (getSingle() == null) {
             logger.debug(">>>>>>>>>>> xxl-job i18n fail, i18n not init.");
             return null;
         }
@@ -136,7 +151,10 @@ public class I18nUtil implements InitializingBean {
      */
     private void initI18nEnum(){
         for (ExecutorBlockStrategyEnum item : ExecutorBlockStrategyEnum.values()) {
-            item.setTitle(I18nUtil.getString("jobconf_block_".concat(item.name())));
+            String title = I18nUtil.getString("jobconf_block_".concat(item.name()));
+            if (title != null) {
+                item.setTitle(title);
+            }
         }
     }
 
